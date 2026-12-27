@@ -3,13 +3,10 @@ package usecase
 import (
 	"context"
 	"errors"
-	"os"
 	"sync"
 	"testing"
 
 	"github.com/google/uuid"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 
 	"github.com/kelolakelas/kelolakelas-academic-service/internal/domain"
 	"github.com/kelolakelas/kelolakelas-academic-service/internal/repository"
@@ -18,23 +15,7 @@ import (
 
 // KEL115_TEST_DSN must point to a disposable, isolated database.
 func TestPrivateRecommendationPostgresParallelAndIsolation(t *testing.T) {
-	dsn := os.Getenv("KEL115_TEST_DSN")
-	if dsn == "" {
-		t.Skip("KEL115_TEST_DSN not set")
-	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, migration := range []string{"00000000000000_init_schema.up.sql", "00001790600000_private_schedule_requests.up.sql", "00001790600001_private_schedule_recommendations.up.sql"} {
-		sql, readErr := os.ReadFile("../../migrations/" + migration)
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		if err := db.Exec(string(sql)).Error; err != nil {
-			t.Fatal(err)
-		}
-	}
+	db := privateWorkflowPG(t, "KEL115_TEST_DSN")
 	tenant, parent, studentID, classID, categoryID, requestID := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	for _, stmt := range []struct {
 		sql  string
@@ -147,24 +128,7 @@ func TestPrivateRecommendationPostgresParallelAndIsolation(t *testing.T) {
 }
 
 func TestPrivateRecommendationPostgresDeclineRace(t *testing.T) {
-	dsn := os.Getenv("KEL115_DECLINE_TEST_DSN")
-	if dsn == "" {
-		t.Skip("KEL115_DECLINE_TEST_DSN not set")
-	}
-	// This second isolated database is used to exercise the decline/accept race independently.
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, migration := range []string{"00000000000000_init_schema.up.sql", "00001790600000_private_schedule_requests.up.sql", "00001790600001_private_schedule_recommendations.up.sql"} {
-		sql, e := os.ReadFile("../../migrations/" + migration)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if e = db.Exec(string(sql)).Error; e != nil {
-			t.Fatal(e)
-		}
-	}
+	db := privateWorkflowPG(t, "KEL115_DECLINE_TEST_DSN")
 	tenant, parent, student, class, category, id := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	for _, stmt := range []struct {
 		sql  string
