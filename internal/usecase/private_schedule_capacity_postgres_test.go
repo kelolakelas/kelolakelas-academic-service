@@ -3,13 +3,10 @@ package usecase
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 
 	"github.com/kelolakelas/kelolakelas-academic-service/internal/domain"
 	"github.com/kelolakelas/kelolakelas-academic-service/internal/repository"
@@ -33,28 +30,7 @@ import (
 //     schedules;
 //  5. a foreign tenant's class and request are rejected as missing/forbidden.
 func TestPrivateCapacityPostgres(t *testing.T) {
-	dsn := os.Getenv("KEL132_TEST_DSN")
-	if dsn == "" {
-		t.Skip("KEL132_TEST_DSN not set")
-	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, migration := range []string{
-		"00000000000000_init_schema.up.sql",
-		"00001790600000_private_schedule_requests.up.sql",
-		"00001790600001_private_schedule_recommendations.up.sql",
-	} {
-		sql, readErr := os.ReadFile("../../migrations/" + migration)
-		if readErr != nil {
-			t.Fatal(readErr)
-		}
-		if err := db.Exec(string(sql)).Error; err != nil {
-			t.Fatalf("%s: %v", migration, err)
-		}
-	}
-
+	db := privateWorkflowPG(t, "KEL132_TEST_DSN")
 	ctx := context.Background()
 	txManager := repository.NewTransactionManager(db)
 	classRepo := repository.NewClassRepository(db)

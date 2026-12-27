@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
+	"sort"
 	"sync"
 	"testing"
 
@@ -22,8 +24,13 @@ func TestPrivateScheduleRequestPostgresIsolationAndTransitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"00000000000000_init_schema.up.sql", "00001790600000_private_schedule_requests.up.sql", "00001790900000_private_request_payment_method.up.sql"} {
-		sql, err := os.ReadFile("../../migrations/" + name)
+	files, err := filepath.Glob("../../migrations/*.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(files)
+	for _, name := range files {
+		sql, err := os.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
